@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PX plan</title>
+<meta name="claude:search" content="The development plan for PX, a cross-platform photo editor in C++ and Qt for fine-art landscape photography. It covers raw files, color calibration from a ColorChecker card, subtle tone and color adjustments, brush-painted masks, retouching, sharpening and printing, in eight phases. A design document and roadmap with an illustrated landscape mask at the top.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1318);--ink:light-dark(#171a1e,#e8ebee);--soft:light-dark(#545b63,#a7afb8);--sky:light-dark(#5d7fa3,#4a6a8c);--skyb:light-dark(#eef3f8,#18212b);--hill:light-dark(#3d6a47,#6fa37a);--line:light-dark(#dde3e8,#2a333d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:clamp(26px,3.4vw,34px);margin-top:1.6em}
+h3{font-size:21px;margin-top:1.2em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.text{max-width:70ch}
+header{background:var(--skyb);padding:40px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:end}
+.lede{font-size:19px;color:var(--ink);margin:0 0 14px}
+.lede+p{color:var(--soft);margin:0 0 28px}
+svg.pic{display:block;width:100%;height:auto}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav .scroll{display:flex;gap:22px;padding:12px 20px;max-width:1240px;margin:0 auto;white-space:nowrap}
+nav a{color:var(--soft);text-decoration:none;font-weight:600;font-size:15px}nav a:hover{color:var(--hill)}
+@media(max-width:900px){nav{position:static}.hero{grid-template-columns:1fr}}
+main{padding-bottom:64px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px 36px;margin-top:20px}
+.rules h3{margin-top:0;color:var(--hill)}
+.rules p{margin:0;color:var(--soft)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px;padding:0;list-style:none}
+.flow li{background:var(--skyb);border-radius:6px;padding:8px 12px;font-weight:600;font-size:15px}
+.flow li:after{content:"→";margin-left:10px;color:var(--soft)}.flow li:last-child:after{content:""}
+table{border-collapse:collapse;width:100%;margin:14px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--soft);font-weight:600}
+.phase{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 20px;padding:22px 0;border-bottom:1px solid var(--line)}
+.phase .n{font-family:Newsreader,Georgia,serif;font-size:44px;line-height:1;color:var(--sky)}
+.phase h3{margin:0 0 6px}
+.phase ul{margin:6px 0 0;padding-left:20px}
+.phase .done{margin:10px 0 0;color:var(--hill);font-weight:600}
+.phase.first .n{color:var(--hill)}
+.note{border-left:3px solid var(--hill);padding:2px 0 2px 16px;color:var(--soft)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.phase{grid-template-columns:44px minmax(0,1fr)}.phase .n{font-size:32px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header>
+<div class="wrap hero">
+<div>
+<h1>PX: a photo editor for subtle landscape work</h1>
+<p class="lede">PX takes a Nikon raw file from the camera to the print: it corrects color from a ColorChecker shot taken in the same light, sets tone and color with fine controls, darkens a sky through a hand-painted mask, removes distractions, and sharpens for the camera and then for the paper.</p>
+<p>C++20 and Qt 6, for the Mac, Linux and Windows, built the way TX is. Every edit is a step in a recipe that can be reopened and changed; the raw file is never altered. The first goal is to replace Lightroom for this workflow; the second, Photoshop.</p>
+</div>
+<svg class="pic" viewBox="0 0 640 380" role="img" aria-label="A landscape: the sky is selected with a soft brush, a hard brush cleans the ridge line, and Levels darkens the sky through the mask">
+<rect width="640" height="380" fill="var(--sky)"/>
+<path d="M0 250 C60 215 110 200 165 215 C215 228 240 170 300 160 C350 152 380 200 430 190 C480 180 520 140 580 150 C610 155 630 170 640 175 V380 H0Z" fill="var(--hill)"/>
+<path d="M0 300 C90 270 170 285 260 280 C360 275 450 250 640 265 V380 H0Z" fill="#000" opacity=".22"/>
+<path d="M0 250 C60 215 110 200 165 215 C215 228 240 170 300 160 C350 152 380 200 430 190 C480 180 520 140 580 150 C610 155 630 170 640 175" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6"/>
+<path d="M235 186 C255 172 270 158 300 152 C330 150 352 176 380 188" fill="none" stroke="#e7f0f7" stroke-opacity=".5" stroke-width="26" stroke-linecap="round"/>
+<g font-family="Source Sans 3,system-ui,sans-serif" font-size="15" font-weight="600" fill="#fff">
+<text x="28" y="48">Soft brush selects the sky</text>
+<text x="28" y="68" font-weight="400" opacity=".9">Levels −8% through the mask</text>
+<text x="390" y="112">Hard brush, narrow edge,</text>
+<text x="390" y="131">blots the spill on the ridge</text>
+<line x1="420" y1="140" x2="360" y2="178" stroke="#fff" stroke-width="1.5"/>
+<text x="28" y="345">The hills are untouched</text>
+</g>
+</svg>
+</div>
+</header>
+<nav><div class="scroll">
+<a href="#principles">Principles</a><a href="#workflow">The workflow</a><a href="#design">Design</a><a href="#phases">Phases</a><a href="#libraries">Libraries</a><a href="#questions">Open questions</a>
+</div></nav>
+<main class="wrap">
+
+<section id="principles">
+<h2>Restraint is the feature</h2>
+<p class="text">A good PX print should not look edited. The program is designed so that small changes are easy and large ones take deliberate effort.</p>
+<div class="rules">
+<div><h3>Fine controls</h3><p>Slider ranges centred on small changes. Arrow keys step by 1% or less, and every value can be typed.</p></div>
+<div><h3>Amount on everything</h3><p>Every adjustment has an Amount that scales its whole effect, changeable at any time, like Photoshop's Fade but never lost.</p></div>
+<div><h3>Before and after</h3><p>One key turns an adjustment, or the whole recipe, off and on. A split view shows both halves at once.</p></div>
+<div><h3>Warnings, not rules</h3><p>A clipping view shows pixels pushed to pure black or white; a gamut view shows colours too saturated for the chosen paper.</p></div>
+<div><h3>Gentle defaults</h3><p>Sharpening, saturation and contrast start at modest values. Nothing starts dramatic.</p></div>
+<div><h3>True colour</h3><p>Each photo carries the profile made from its ColorChecker shot, and all processing happens in linear, wide-gamut floating point.</p></div>
+</div>
+</section>
+
+<section id="workflow">
+<h2>The workflow PX is built around</h2>
+<ul class="flow"><li>Open the NEF</li><li>Calibrate from the card</li><li>Capture-sharpen</li><li>Black and white points</li><li>Midtones</li><li>Masked adjustments</li><li>Remove distractions</li><li>Saturation</li><li>Output-sharpen and print</li></ul>
+<table class="stack">
+<thead><tr><th>Step</th><th>Today</th><th>In PX</th><th>Difficulty</th></tr></thead>
+<tbody>
+<tr><td>Card calibration</td><td>Calibrite software, a profile file, then Camera Raw</td><td>Built in: drag four corners onto the card, PX fits the profile and stores it with the photo. One card shot can serve a whole series in the same light.</td><td>Moderate</td></tr>
+<tr><td>Black and white points</td><td>Levels or Curves</td><td>Levels with a histogram and a clipping view while dragging</td><td>Easy</td></tr>
+<tr><td>Midtones</td><td>Levels or Curves</td><td>A midtone control and a curve that keep both ends fixed</td><td>Easy</td></tr>
+<tr><td>Darkening the sky</td><td>Quick Mask, soft and hard brushes, mask to selection, Levels</td><td>The same brushes paint the mask of a Levels adjustment, which stays editable. Also gradient and luminosity masks.</td><td>Moderate</td></tr>
+<tr><td>Removing distractions</td><td>Content-Aware Fill</td><td>Clone stamp and healing brush first, then a PatchMatch fill, the method behind the original Content-Aware Fill</td><td>Hard</td></tr>
+<tr><td>Saturation</td><td>Hue/Saturation or Vibrance</td><td>Saturation and vibrance in a perceptual space (OkLCh), so blues do not drift toward purple</td><td>Easy</td></tr>
+<tr><td>Capture sharpening</td><td>Camera Raw or Smart Sharpen</td><td>Deconvolution (Richardson–Lucy), with unsharp mask as the simple choice</td><td>Moderate</td></tr>
+<tr><td>Output sharpening</td><td>Unsharp Mask before printing</td><td>Part of Print and Export, set by print size and paper, never baked into the master</td><td>Easy</td></tr>
+</tbody></table>
+</section>
+
+<section id="design">
+<h2>Design</h2>
+<div class="text">
+<h3>Layers of code, as in TX</h3>
+<p><code>engine</code> (QtCore: pixel buffers, colour maths, raw decoding, filters) ← <code>model</code> (QtCore: the document and its recipe) ← <code>render</code> (QtGui: running the recipe into images for screen and export) ← <code>ui</code> (Widgets). Mac-only code stays in <code>src/platform/</code>. The engine has no Qt GUI types, so every algorithm can be tested in plain unit tests.</p>
+<h3>Pixels</h3>
+<p>Working images are 32-bit floating-point, linear light, in a wide-gamut space (linear ProPhoto RGB, as Lightroom uses). A 45-megapixel Nikon image is about 730 MB at that depth, so the screen shows a preview rendered at screen resolution and updated as sliders move; full resolution is rendered in the background and for export, in tiles.</p>
+<h3>The recipe</h3>
+<p>A PX document is a list of steps over the untouched raw file: raw settings, the card profile, then adjustments, each with its Amount and optional mask, then retouching. Any step can be reopened, changed, hidden or deleted. Undo covers every change.</p>
+<h3>Files</h3>
+<p>Editing <code>DSC_1234.NEF</code> creates <code>DSC_1234.px</code> beside it: a zip holding the recipe as JSON, the masks as 16-bit PNG and the card profile. A card profile can also be saved on its own, as <code>.pxprofile</code>, to apply to other photos taken in the same light. Exports are 16-bit TIFF with an embedded ICC profile, and JPEG for the web.</p>
+<h3>Masks</h3>
+<p>A selection is a grayscale mask: each pixel is selected by some amount from 0 to 100%. The marching-ants outline and the red mask overlay are two views of the same data, toggled with one key (Q, as in Photoshop). The brush has radius, hardness and flow, keys for size, and pen pressure through Qt's tablet events. X swaps painting and erasing.</p>
+</div>
+</section>
+
+<section id="phases">
+<h2>Phases</h2>
+<p class="text">Each phase ends in something usable. After phase 3 PX can replace Lightroom for this workflow, finishing in Photoshop until phases 4 and 6 are done.</p>
+
+<div class="phase first"><div class="n">1</div><div>
+<h3>Open, view, export</h3>
+<ul>
+<li>CMake project, the four layers, unit tests, CI building on the Mac, Linux and Windows.</li>
+<li>Open NEF with LibRaw; open TIFF and JPEG. Linear floating-point pipeline.</li>
+<li>A colour-managed view with zoom and pan, using the display's profile.</li>
+<li>Export 16-bit TIFF with an embedded ICC profile.</li>
+</ul>
+<p class="done">Done when a NEF opens, looks right on screen and exports a TIFF that matches in Photoshop.</p>
+</div></div>
+
+<div class="phase"><div class="n">2</div><div>
+<h3>ColorChecker calibration</h3>
+<ul>
+<li>Open the card shot; drag the quadrilateral onto the 4×6 grid; PX samples the centre of each patch.</li>
+<li>White balance from the gray patches; a 3×3 matrix fitted to the published patch values by least squares; optionally a fine hue table.</li>
+<li>A report of the remaining error for each patch (ΔE 2000).</li>
+<li>Store the profile with the photo, or save it to apply to a series.</li>
+</ul>
+<p class="done">Done when a cloudy-day photo comes out neutral, as with the Calibrite profile, compared side by side.</p>
+</div></div>
+
+<div class="phase"><div class="n">3</div><div>
+<h3>Tone, colour and the recipe</h3>
+<ul>
+<li>Levels with histogram and clipping view; midtones; curves.</li>
+<li>Saturation and vibrance in OkLCh.</li>
+<li>Capture sharpening.</li>
+<li>The recipe list: reorder, hide, Amount, before/after, split view; undo; the .px file.</li>
+</ul>
+<p class="done">Done when a finished image can be made in PX alone, without Lightroom, except for masked work.</p>
+</div></div>
+
+<div class="phase"><div class="n">4</div><div>
+<h3>Masks</h3>
+<ul>
+<li>Adjustment steps with masks. Quick Mask view and outline view of one mask.</li>
+<li>Soft and hard brushes: radius, hardness, flow, pressure, paint and erase.</li>
+<li>Feather, invert, show mask alone. Gradient masks and luminosity masks.</li>
+</ul>
+<p class="done">Done when a sky is darkened as in the picture above, with no visible edge on the ridge.</p>
+</div></div>
+
+<div class="phase"><div class="n">5</div><div>
+<h3>Print and output sharpening</h3>
+<ul>
+<li>Soft-proofing with the printer's and paper's ICC profile; a gamut warning.</li>
+<li>Output sharpening set by print size and paper type.</li>
+<li>Print through the system's print dialog, and export JPEG for the web.</li>
+</ul>
+<p class="done">Done when a print from PX matches one from Photoshop on the same paper.</p>
+</div></div>
+
+<div class="phase"><div class="n">6</div><div>
+<h3>Retouching</h3>
+<ul>
+<li>Clone stamp and healing brush (Poisson blending).</li>
+<li>Content-aware fill by PatchMatch: paint over a distraction, PX fills it from the rest of the image.</li>
+<li>Retouching is a recipe step too, so it can be removed later.</li>
+</ul>
+<p class="done">Done when the usual distractions (a sign, a wire, a stray branch against the sky) disappear without a trace.</p>
+</div></div>
+
+<div class="phase"><div class="n">7</div><div>
+<h3>Selections and pixel layers</h3>
+<ul>
+<li>Rectangle, ellipse, lasso, polygon and magic wand, adding to and subtracting from a mask.</li>
+<li>Pixel layers with opacity and blend modes, for work that is not an adjustment.</li>
+</ul>
+</div></div>
+
+<div class="phase"><div class="n">8</div><div>
+<h3>Interchange, then 1.0</h3>
+<ul>
+<li>Read layered PSD and TIFF files, so older work opens in PX.</li>
+<li>Installers for the three systems, a manual, release 1.0.</li>
+</ul>
+</div></div>
+</section>
+
+<section id="libraries">
+<h2>Libraries</h2>
+<table class="stack">
+<thead><tr><th>Library</th><th>For</th><th>Licence</th></tr></thead>
+<tbody>
+<tr><td>Qt 6.4 or later</td><td>Windows, drawing, tablet input, printing</td><td>LGPL 3</td></tr>
+<tr><td>LibRaw</td><td>Reading Nikon NEF and other raw files</td><td>LGPL 2.1 or CDDL</td></tr>
+<tr><td>Little CMS 2</td><td>ICC profiles, display and print colour, soft-proofing</td><td>MIT</td></tr>
+<tr><td>libtiff</td><td>16-bit and float TIFF with embedded profiles</td><td>libtiff (BSD-like)</td></tr>
+<tr><td>Exiv2</td><td>Camera metadata (EXIF, XMP)</td><td>GPL 2 or later</td></tr>
+</tbody></table>
+<p class="text">PX itself is GPL 3, like TX, which all of these allow.</p>
+</section>
+
+<section id="questions">
+<h2>Open questions</h2>
+<div class="text">
+<p><b>Which Nikon bodies, and which raw compression?</b> LibRaw reads lossless and uncompressed NEF. As far as I know it does not read Nikon's "High Efficiency" NEF, whose codec is licensed; this needs checking against the cameras in use.</p>
+<p><b>Which printer and papers?</b> Their ICC profiles drive soft-proofing and output sharpening.</p>
+<p><b>A pen tablet?</b> If so, pressure should control brush size or flow from phase 4.</p>
+<p><b>What the Calibrite software makes.</b> Not needed by PX, but its profile is the reference to compare against in phase 2.</p>
+<p class="note">Plan written 19 December 2026. The order of phases may change as the work goes.</p>
+</div>
+</section>
+</main>
+</body>
+</html>
