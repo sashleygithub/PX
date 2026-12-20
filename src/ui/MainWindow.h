@@ -24,6 +24,10 @@ public:
 
 protected:
     void showEvent(QShowEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
+    // Sees the application's events before it does, to catch files sent from Finder.
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void buildMenus();

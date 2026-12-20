@@ -7,6 +7,10 @@
 #include "ui/ImageView.h"
 
 #include <QApplication>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFileOpenEvent>
+#include <QMimeData>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
@@ -29,6 +33,33 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_view, &ImageView::zoomChanged, this, [this] { updateStatus(); });
     buildMenus();
     resize(1200, 800);
+    setAcceptDrops(true);   // a photo dragged onto the window opens
+    // On the Mac, a file double-clicked in Finder, chosen with Open With or dropped on
+    // the Dock icon arrives as a FileOpen event sent to the application object, so the
+    // window watches the application's events for it.
+    qApp->installEventFilter(this);
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::FileOpen) {
+        openFile(static_cast<QFileOpenEvent *>(event)->file());   // a C cast, checked by type()
+        return true;   // handled
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (event->mimeData()->hasUrls())
+        event->acceptProposedAction();
+}
+
+void MainWindow::dropEvent(QDropEvent *event)
+{
+    const QList<QUrl> urls = event->mimeData()->urls();
+    if (!urls.isEmpty() && urls.first().isLocalFile())
+        openFile(urls.first().toLocalFile());
 }
 
 void MainWindow::buildMenus()
@@ -85,11 +116,14 @@ void MainWindow::open()
 
 bool MainWindow::openFile(const QString &path)
 {
+    statusBar()->showMessage(tr("Opening %1…").arg(QFileInfo(path).fileName()));
+    statusBar()->repaint();   // show it now: the event loop is busy until the file is read
     QApplication::setOverrideCursor(Qt::WaitCursor);   // decoding a raw file takes seconds
     Image image;
     QString error;
     const bool ok = ImageFile::load(path, image, &error);
     QApplication::restoreOverrideCursor();
+    statusBar()->clearMessage();
     if (!ok) {
         QMessageBox::warning(this, tr("Open"),
                              tr("PX cannot open %1.\n\n%2").arg(QFileInfo(path).fileName(), error));

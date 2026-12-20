@@ -4,6 +4,10 @@
 
 #include <lcms2.h>
 
+#include <algorithm>
+#include <thread>
+#include <vector>
+
 namespace ColorManagement {
 
 // Little CMS is a C library: its profiles and transforms are opaque handles that must
@@ -81,8 +85,9 @@ bool toWorking(const void *pixels, int width, int height, qsizetype bytesPerLine
     const cmsUInt32Number inFormat = bitsPerSample == 16 ? TYPE_RGB_16 : TYPE_RGB_8;
     // Relative colorimetric: colours inside both spaces are kept exactly; the working
     // space is so wide that nothing from a file falls outside it.
+    // NOCACHE lets several threads share one transform.
     cmsHTRANSFORM transform = cmsCreateTransform(source, inFormat, working, TYPE_RGB_FLT,
-                                                 INTENT_RELATIVE_COLORIMETRIC, 0);
+                                                 INTENT_RELATIVE_COLORIMETRIC, cmsFLAGS_NOCACHE);
     cmsCloseProfile(source);
     cmsCloseProfile(working);
     if (!transform) {
@@ -93,8 +98,21 @@ bool toWorking(const void *pixels, int width, int height, qsizetype bytesPerLine
 
     out = Image(width, height);
     const auto *bytes = static_cast<const unsigned char *>(pixels);   // a C cast, spelled out
-    for (int y = 0; y < height; ++y)
-        cmsDoTransform(transform, bytes + y * bytesPerLine, out.row(y), cmsUInt32Number(width));
+    // The rows are shared among the processor's cores; see render/DisplayImage.cpp.
+    const int threads = std::clamp(int(std::thread::hardware_concurrency()), 1, 16);
+    const int band = (height + threads - 1) / threads;
+    std::vector<std::thread> workers;
+    for (int t = 0; t < threads; ++t) {
+        const int first = t * band;
+        const int last = std::min(height, first + band);
+        workers.emplace_back([&, first, last] {
+            for (int y = first; y < last; ++y)
+                cmsDoTransform(transform, bytes + y * bytesPerLine, out.row(y),
+                               cmsUInt32Number(width));
+        });
+    }
+    for (std::thread &worker : workers)
+        worker.join();
     cmsDeleteTransform(transform);
     return true;
 }

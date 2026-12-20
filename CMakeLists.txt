@@ -18,6 +18,13 @@ if(APPLE)
     enable_language(OBJCXX)   # for the Objective-C++ files in src/platform/
 endif()
 
+# With no build type named, CMake compiles without optimisation, which makes a 45
+# megapixel photo several times slower to open. PX builds optimised, with debugging
+# information, unless asked otherwise (-DCMAKE_BUILD_TYPE=Debug).
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Debug, Release or RelWithDebInfo" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

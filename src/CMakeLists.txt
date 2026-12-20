@@ -71,5 +71,7 @@ set_target_properties(PX PROPERTIES
     MACOSX_BUNDLE_BUNDLE_NAME PX
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    # Qt's own Info.plist, plus the kinds of file PX opens from Finder.
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in
 )
 px_warnings(PX)
