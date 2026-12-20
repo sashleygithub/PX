@@ -3,6 +3,7 @@
 #include "ui/MainWindow.h"
 
 #include <QApplication>
+#include <QStringList>
 
 int main(int argc, char *argv[])
 {
@@ -15,5 +16,9 @@ int main(int argc, char *argv[])
 
     MainWindow window;
     window.show();
+    // A file named on the command line opens at once: PX photo.NEF
+    const QStringList args = QApplication::arguments();
+    if (args.size() > 1)
+        window.openFile(args.at(1));
     return app.exec();   // run the event loop until the last window closes or Quit
 }

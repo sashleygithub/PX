@@ -1,21 +1,60 @@
 #include "render/DisplayImage.h"
 
-#include "engine/ColorMath.h"
+#include "engine/ColorManagement.h"
 #include "engine/Image.h"
 
-#include <algorithm>
-#include <cmath>
+#include <lcms2.h>
 
-QImage toDisplayImage(const Image &image)
+#include <algorithm>
+#include <thread>
+#include <vector>
+
+QImage toDisplayImage(const Image &image, const QByteArray &displayProfile)
 {
-    QImage out(image.width(), image.height(), QImage::Format_RGB888);
-    for (int y = 0; y < image.height(); ++y) {
-        const float *in = image.row(y);
-        uchar *dst = out.scanLine(y);
-        for (int i = 0; i < image.width() * Image::kChannels; ++i) {
-            const float v = std::clamp(ColorMath::srgbEncode(in[i]), 0.0f, 1.0f);
-            dst[i] = uchar(std::lround(v * 255.0f));
-        }
+    QImage out(image.width(), image.height(), QImage::Format_RGBX8888);
+    if (image.isNull())
+        return out;
+    out.fill(Qt::white);   // sets the unused fourth byte, which Little CMS leaves alone
+
+    const QByteArray workingBytes = ColorManagement::linearProPhotoProfile();
+    cmsHPROFILE working = cmsOpenProfileFromMem(workingBytes.constData(),
+                                                cmsUInt32Number(workingBytes.size()));
+    cmsHPROFILE display = displayProfile.isEmpty()
+                              ? nullptr
+                              : cmsOpenProfileFromMem(displayProfile.constData(),
+                                                      cmsUInt32Number(displayProfile.size()));
+    if (!display || cmsGetColorSpace(display) != cmsSigRgbData) {   // unusable: use sRGB
+        if (display)
+            cmsCloseProfile(display);
+        display = cmsCreate_sRGBProfile();
     }
+    // Relative colorimetric with black point compensation, as Photoshop shows images.
+    // NOCACHE lets several threads share one transform.
+    cmsHTRANSFORM transform = cmsCreateTransform(
+        working, TYPE_RGB_FLT, display, TYPE_RGBA_8, INTENT_RELATIVE_COLORIMETRIC,
+        cmsFLAGS_BLACKPOINTCOMPENSATION | cmsFLAGS_NOCACHE);
+    cmsCloseProfile(working);
+    cmsCloseProfile(display);
+    if (!transform)
+        return out;
+
+    // A 45-megapixel image takes a moment, so the rows are shared among the processor's
+    // cores. std::thread starts a function on its own thread, like pthread_create;
+    // join() waits for it, like pthread_join.
+    const int threads = std::clamp(int(std::thread::hardware_concurrency()), 1, 16);
+    const int band = (image.height() + threads - 1) / threads;
+    std::vector<std::thread> workers;
+    for (int t = 0; t < threads; ++t) {
+        const int first = t * band;
+        const int last = std::min(image.height(), first + band);
+        workers.emplace_back([&, first, last] {
+            for (int y = first; y < last; ++y)
+                cmsDoTransform(transform, image.row(y), out.scanLine(y),
+                               cmsUInt32Number(image.width()));
+        });
+    }
+    for (std::thread &worker : workers)
+        worker.join();
+    cmsDeleteTransform(transform);
     return out;
 }

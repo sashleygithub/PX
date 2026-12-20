@@ -25,9 +25,13 @@ endfunction()
 qt_add_library(pxengine STATIC
     engine/Image.cpp         engine/Image.h
     engine/ColorMath.cpp     engine/ColorMath.h
+    engine/ColorManagement.cpp engine/ColorManagement.h
+    engine/RawDecoder.cpp    engine/RawDecoder.h
+    engine/TiffFile.cpp      engine/TiffFile.h
 )
 target_include_directories(pxengine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(pxengine PUBLIC Qt6::Core)
+# Little CMS is PUBLIC: the render layer calls it too, for the display.
+target_link_libraries(pxengine PUBLIC Qt6::Core LCMS2::LCMS2 PRIVATE LibRaw::LibRaw)
 px_warnings(pxengine)
 
 qt_add_library(pxmodel STATIC
@@ -38,13 +42,23 @@ px_warnings(pxmodel)
 
 qt_add_library(pxrender STATIC
     render/DisplayImage.cpp  render/DisplayImage.h
+    render/ImageFile.cpp     render/ImageFile.h
 )
 target_link_libraries(pxrender PUBLIC pxmodel Qt6::Gui)
 px_warnings(pxrender)
 
 qt_add_library(pxui STATIC
     ui/MainWindow.cpp        ui/MainWindow.h
+    ui/ImageView.cpp         ui/ImageView.h
+    platform/DisplayProfile.h
 )
+# The platform files: one per system, behind platform/DisplayProfile.h.
+if(APPLE)
+    target_sources(pxui PRIVATE platform/DisplayProfile_mac.mm)
+    target_link_libraries(pxui PRIVATE "-framework AppKit")
+else()
+    target_sources(pxui PRIVATE platform/DisplayProfile.cpp)
+endif()
 target_link_libraries(pxui PUBLIC pxrender Qt6::Widgets)
 px_warnings(pxui)
 
