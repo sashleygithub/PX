@@ -1,7 +1,9 @@
-build/
+*.user
 .DS_Store
 .cache/
-*.user
-build-release/
-dist/
+.vscode/launch.json
+.vscode/settings.json
 build-appimage/
+build-release/
+build/
+dist/
