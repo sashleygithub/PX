@@ -47,4 +47,12 @@ Sibling project: TX (`~/TX-Qt`, `sashleygithub/TX-Qt`). PX follows the same habi
 
 ## Building
 
-Not set up yet: phase 1 creates the CMake project.
+    cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=<Qt>/6.12.1/<macos|gcc_64>
+    cmake --build build && ctest --test-dir build
+
+On this Mac, CMake and Ninja are not on the PATH: they are in `~/Qt/Tools/CMake/
+CMake.app/Contents/bin/` and `~/Qt/Tools/Ninja/` (pass `-DCMAKE_MAKE_PROGRAM`). The
+layers are four static libraries (`pxengine`, `pxmodel`, `pxrender`, `pxui`), each
+linking only its own Qt module; the `check_layers` test fails if a file includes from
+a layer to its right. CI (`.github/workflows/build.yml`) builds and tests on all three
+systems.
