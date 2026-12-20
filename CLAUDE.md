@@ -47,6 +47,10 @@ Sibling project: TX (`~/TX-Qt`, `sashleygithub/TX-Qt`). PX follows the same habi
 
 ## Building
 
+PX's only outside libraries are LibRaw and Little CMS (`brew install libraw
+little-cms2`; apt `libraw-dev liblcms2-dev`; vcpkg `libraw lcms` on Windows). Don't
+add others without asking: TIFF, metadata and image algorithms are written in PX.
+
     cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=<Qt>/6.12.1/<macos|gcc_64>
     cmake --build build && ctest --test-dir build
 

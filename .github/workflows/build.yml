@@ -17,8 +17,24 @@ jobs:
         with:
           version: '6.10.*'   # 6.8 links the AGL framework, which recent macOS SDKs no longer have
           cache: true
+      # PX's two outside libraries, LibRaw and Little CMS, from each system's own
+      # package manager. Windows has none, so vcpkg (already on GitHub's Windows
+      # machines) builds them, and its toolchain file tells CMake where they are.
+      - name: Libraries (Mac)
+        if: runner.os == 'macOS'
+        run: brew install libraw little-cms2
+      - name: Libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libraw-dev liblcms2-dev
+      - name: Libraries (Windows)
+        if: runner.os == 'Windows'
+        run: vcpkg install libraw:x64-windows lcms:x64-windows
       - name: Configure
+        if: runner.os != 'Windows'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
       - name: Build
         run: cmake --build build --config Release
       - name: Test

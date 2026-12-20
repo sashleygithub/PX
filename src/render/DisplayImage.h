@@ -1,13 +1,16 @@
-// DisplayImage: turns a working Image into a QImage the screen can draw.
+// DisplayImage: turns a working Image into a QImage the screen can draw, through the
+// display's own ICC profile, so colours on screen match Photoshop's.
 //
-// Provisional: this treats the linear ProPhoto pixels as linear sRGB and only applies
-// the sRGB curve, so colours are too dull. Phase 1 replaces it with a Little CMS
-// transform from ProPhoto to the display's own profile.
+// The pixels are converted from linear ProPhoto to the display's colour space here,
+// so the QImage must be drawn as it is, with no further colour conversion.
 
 #pragma once
 
+#include <QByteArray>
 #include <QImage>
 
 class Image;   // a forward declaration, as in C: the header needs only the name
 
-QImage toDisplayImage(const Image &image);
+// `displayProfile` is the display's ICC profile; empty means sRGB. Values brighter than
+// white are clipped. The result is Format_RGBX8888 (r g b and an unused byte).
+QImage toDisplayImage(const Image &image, const QByteArray &displayProfile = QByteArray());
