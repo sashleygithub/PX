@@ -2,7 +2,9 @@
 
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
+#include <QLineF>
 #include <QPainter>
+#include <QPolygonF>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -28,6 +30,7 @@ void ImageView::setImage(const QImage &image)
     if (!sameSize) {
         m_center = QPointF(image.width() / 2.0, image.height() / 2.0);
         m_fit = true;
+        m_gridShown = false;   // a grid placed on another photo means nothing here
     }
     if (m_fit)
         zoomToFit();
@@ -82,6 +85,12 @@ void ImageView::zoomOut()
             return;
         }
     }
+}
+
+QPointF ImageView::toWidget(QPointF p) const
+{
+    const double scale = m_zoom / devicePixelRatioF();
+    return QPointF(rect().center()) + (p - m_center) * scale;
 }
 
 QPointF ImageView::toImage(QPointF p) const
@@ -141,6 +150,77 @@ void ImageView::paintEvent(QPaintEvent *)
                                   QSizeF(source.size()) * scale);
         painter.drawImage(sourceTarget, m_image, source);
     }
+    if (m_gridShown)
+        paintCardGrid(painter);
+}
+
+// ---- The ColorChecker grid ------------------------------------------------------
+
+static const char *const kCornerNames[4] = {"Dark skin", "Bluish green", "Black", "White"};
+
+void ImageView::showCardGrid(bool show)
+{
+    if (show && !m_gridShown && !m_image.isNull()) {
+        // Start as a card-shaped grid in the middle of the photo, a third of its width.
+        const double w = m_image.width() / 3.0, h = w * 3.0 / 5.0;   // centres: 5 by 3 gaps
+        const double x = m_center.x() - w / 2, y = m_center.y() - h / 2;
+        m_corners.p[0] = {x, y};
+        m_corners.p[1] = {x + w, y};
+        m_corners.p[2] = {x + w, y + h};
+        m_corners.p[3] = {x, y + h};
+    }
+    m_gridShown = show && !m_image.isNull();
+    update();
+}
+
+int ImageView::handleAt(QPointF widgetPoint) const
+{
+    for (int i = 0; i < 4; ++i) {
+        const QPointF h = toWidget(QPointF(m_corners.p[i].x, m_corners.p[i].y));
+        if (QLineF(h, widgetPoint).length() <= 12.0)
+            return i;
+    }
+    return -1;
+}
+
+void ImageView::paintCardGrid(QPainter &painter)
+{
+    painter.setRenderHint(QPainter::Antialiasing);
+    auto widgetPoint = [this](double column, double row) {
+        const ColorChecker::Point p = ColorChecker::gridToImage(m_corners, column, row);
+        return toWidget(QPointF(p.x, p.y));
+    };
+    // The card's outline, half a patch beyond the corner centres.
+    const QPolygonF outline({widgetPoint(-0.5, -0.5), widgetPoint(5.5, -0.5),
+                             widgetPoint(5.5, 3.5), widgetPoint(-0.5, 3.5)});
+    // Each line twice, dark under light, so it shows on any colour.
+    for (int pass = 0; pass < 2; ++pass) {
+        painter.setPen(QPen(pass == 0 ? QColor(0, 0, 0, 160) : QColor(255, 255, 255),
+                            pass == 0 ? 3.0 : 1.0));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawPolygon(outline);
+        // The 24 sample areas.
+        for (int row = 0; row < ColorChecker::kRows; ++row)
+            for (int column = 0; column < ColorChecker::kColumns; ++column)
+                painter.drawPolygon(QPolygonF({widgetPoint(column - 0.2, row - 0.2),
+                                               widgetPoint(column + 0.2, row - 0.2),
+                                               widgetPoint(column + 0.2, row + 0.2),
+                                               widgetPoint(column - 0.2, row + 0.2)}));
+    }
+    // The four handles, named.
+    for (int i = 0; i < 4; ++i) {
+        const QPointF h = toWidget(QPointF(m_corners.p[i].x, m_corners.p[i].y));
+        painter.setPen(QPen(Qt::black, 1.5));
+        painter.setBrush(i == m_draggedHandle ? QColor(255, 200, 0) : QColor(255, 255, 255));
+        painter.drawEllipse(h, 7.0, 7.0);
+        const QString name = kCornerNames[i];
+        const QPointF textAt = h + QPointF(i == 1 || i == 2 ? 12 : -12 - painter.fontMetrics().horizontalAdvance(name),
+                                           i < 2 ? -12 : 22);
+        painter.setPen(QColor(0, 0, 0, 200));
+        painter.drawText(textAt + QPointF(1, 1), name);
+        painter.setPen(Qt::white);
+        painter.drawText(textAt, name);
+    }
 }
 
 void ImageView::resizeEvent(QResizeEvent *)
@@ -184,6 +264,14 @@ bool ImageView::event(QEvent *event)
 
 void ImageView::mousePressEvent(QMouseEvent *event)
 {
+    if (m_gridShown && event->button() == Qt::LeftButton) {
+        m_draggedHandle = handleAt(event->position());
+        if (m_draggedHandle >= 0) {
+            setCursor(Qt::CrossCursor);
+            update();
+            return;
+        }
+    }
     if (event->button() == Qt::LeftButton) {
         m_dragging = true;
         m_dragFrom = event->position();
@@ -193,6 +281,14 @@ void ImageView::mousePressEvent(QMouseEvent *event)
 
 void ImageView::mouseMoveEvent(QMouseEvent *event)
 {
+    if (m_draggedHandle >= 0) {
+        const QPointF p = toImage(event->position());
+        m_corners.p[m_draggedHandle] = {std::clamp(p.x(), 0.0, double(m_image.width() - 1)),
+                                        std::clamp(p.y(), 0.0, double(m_image.height() - 1))};
+        update();
+        emit cardGridChanged();
+        return;
+    }
     if (!m_dragging)
         return;
     m_center -= (event->position() - m_dragFrom) / (m_zoom / devicePixelRatioF());
@@ -203,6 +299,10 @@ void ImageView::mouseMoveEvent(QMouseEvent *event)
 
 void ImageView::mouseReleaseEvent(QMouseEvent *)
 {
+    if (m_draggedHandle >= 0) {
+        m_draggedHandle = -1;
+        update();
+    }
     m_dragging = false;
     unsetCursor();
 }

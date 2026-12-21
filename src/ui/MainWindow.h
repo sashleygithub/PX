@@ -4,6 +4,7 @@
 
 #include "engine/Image.h"
 #include "model/Recipe.h"
+#include "render/ImageFile.h"
 
 #include <QMainWindow>
 
@@ -33,14 +34,32 @@ private:
     void buildMenus();
     void open();
     void exportTiff();
-    void updateDisplay();      // converts m_image for the display the window is on
+    void updateWorking();      // runs the recipe over the source into m_working
+    void updateDisplay();      // converts m_working for the display the window is on
     void updateStatus();
+    void updateActions();
     void about();
 
+    // Calibration from a ColorChecker shot.
+    void startCalibration();
+    void endCalibration();
+    void measureCard();
+    void applyProfileFile();
+    void useCameraProfile();
+    void setProfile(const CameraProfile &profile, const QString &name);
+
     Recipe m_recipe;
-    Image m_image;             // the photo, decoded, in linear ProPhoto
+    SourceImage m_source;      // the file as opened
+    Image m_working;           // the recipe applied to it, linear ProPhoto
+    bool m_showCameraProfile = false;   // compare: the camera's own profile, not the recipe's
+
     ImageView *m_view = nullptr;
+    QWidget *m_calibrationBar = nullptr;
     QLabel *m_status = nullptr;
     QAction *m_exportAction = nullptr;
+    QAction *m_calibrateAction = nullptr;
+    QAction *m_applyProfileAction = nullptr;
+    QAction *m_cameraProfileAction = nullptr;
+    QAction *m_compareAction = nullptr;
     bool m_watchingScreen = false;
 };

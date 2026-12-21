@@ -1,6 +1,7 @@
 #include "render/DisplayImage.h"
 
 #include "engine/ColorManagement.h"
+#include "engine/ColorMath.h"
 #include "engine/Image.h"
 
 #include <lcms2.h>
@@ -57,4 +58,13 @@ QImage toDisplayImage(const Image &image, const QByteArray &displayProfile)
         worker.join();
     cmsDeleteTransform(transform);
     return out;
+}
+
+QColor labToDisplayColor(double L, double a, double b, const QByteArray &displayProfile)
+{
+    using namespace ColorMath;
+    const Vec3 rgb = apply(xyzToProphoto(), labToXyz(Vec3{{L, a, b}}));
+    Image pixel(1, 1);
+    pixel.fill(float(rgb.v[0]), float(rgb.v[1]), float(rgb.v[2]));
+    return QColor(toDisplayImage(pixel, displayProfile).pixel(0, 0));
 }

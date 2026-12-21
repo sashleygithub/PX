@@ -26,6 +26,8 @@ qt_add_library(pxengine STATIC
     engine/Image.cpp         engine/Image.h
     engine/ColorMath.cpp     engine/ColorMath.h
     engine/ColorManagement.cpp engine/ColorManagement.h
+    engine/ColorChecker.cpp  engine/ColorChecker.h
+    engine/CameraProfile.cpp engine/CameraProfile.h
     engine/RawDecoder.cpp    engine/RawDecoder.h
     engine/TiffFile.cpp      engine/TiffFile.h
 )
@@ -36,6 +38,7 @@ px_warnings(pxengine)
 
 qt_add_library(pxmodel STATIC
     model/Recipe.cpp         model/Recipe.h
+    model/ProfileFile.cpp    model/ProfileFile.h
 )
 target_link_libraries(pxmodel PUBLIC pxengine Qt6::Core)
 px_warnings(pxmodel)
@@ -50,6 +53,7 @@ px_warnings(pxrender)
 qt_add_library(pxui STATIC
     ui/MainWindow.cpp        ui/MainWindow.h
     ui/ImageView.cpp         ui/ImageView.h
+    ui/CalibrationDialog.cpp ui/CalibrationDialog.h
     platform/DisplayProfile.h
 )
 # The platform files: one per system, behind platform/DisplayProfile.h.
