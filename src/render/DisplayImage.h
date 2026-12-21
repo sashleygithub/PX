@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QColor>
 #include <QImage>
 
 class Image;   // a forward declaration, as in C: the header needs only the name
@@ -14,3 +15,6 @@ class Image;   // a forward declaration, as in C: the header needs only the name
 // `displayProfile` is the display's ICC profile; empty means sRGB. Values brighter than
 // white are clipped. The result is Format_RGBX8888 (r g b and an unused byte).
 QImage toDisplayImage(const Image &image, const QByteArray &displayProfile = QByteArray());
+
+// One Lab colour (D50), as the display shows it: for swatches.
+QColor labToDisplayColor(double L, double a, double b, const QByteArray &displayProfile);

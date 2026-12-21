@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "engine/ColorChecker.h"
+
 #include <QImage>
 #include <QPointF>
 #include <QWidget>
@@ -26,10 +28,17 @@ public:
     void zoomIn();
     void zoomOut();
 
+    // The ColorChecker grid: four handles the photographer drags onto the centres of
+    // the card's corner patches, and the 24 sample areas they define.
+    void showCardGrid(bool show);
+    bool isCardGridShown() const { return m_gridShown; }
+    ColorChecker::Corners cardCorners() const { return m_corners; }
+
 // Qt idiom: a signal is a message the object sends to whoever connected to it, as with
 // NSNotificationCenter, but checked by the compiler. moc writes the code behind it.
 signals:
     void zoomChanged(double zoom);
+    void cardGridChanged();
 
 protected:
     // C++ idiom: `override` says this replaces the superclass's method of that name;
@@ -47,6 +56,9 @@ private:
     double fitZoom() const;
     QPointF toImage(QPointF widgetPoint) const;
     void clampCenter();
+    QPointF toWidget(QPointF imagePoint) const;
+    int handleAt(QPointF widgetPoint) const;   // -1 if none
+    void paintCardGrid(QPainter &painter);
 
     QImage m_image;
     QImage m_reduced;          // m_image scaled down to the current zoom, when below 100%
@@ -55,4 +67,8 @@ private:
     QPointF m_center;          // the image point at the centre of the view
     QPointF m_dragFrom;
     bool m_dragging = false;
+
+    bool m_gridShown = false;
+    ColorChecker::Corners m_corners{};
+    int m_draggedHandle = -1;
 };
